@@ -382,7 +382,13 @@ const tagModelo = {
 // ── CARREGAR BANCO ────────────────────────────────
 async function carregarBanco() {
   const rows = await fetch('/api/operacoes/banco').then(r => r.json());
-  banco = rows;
+  const ordem = new Intl.Collator('pt-BR', {numeric: true, sensitivity: 'base'});
+  banco = rows.sort((a, b) => {
+    const codigoA = String(a.codigo ?? '').trim();
+    const codigoB = String(b.codigo ?? '').trim();
+    if (!codigoA || !codigoB) return Number(!codigoA) - Number(!codigoB);
+    return ordem.compare(codigoA, codigoB);
+  });
   renderBanco();
 }
 
@@ -402,7 +408,7 @@ function renderBanco() {
 
   let items = banco.filter(op => {
     const matchModelo = filtroAtual === 'TODOS' || op.modelo === filtroAtual || (filtroAtual !== 'TODOS' && op.modelo === 'UNIVERSAL');
-    const matchBusca = !busca || op.descricao.toLowerCase().includes(busca) || (op.codigo||'').toLowerCase().includes(busca);
+    const matchBusca = !busca || op.descricao.toLowerCase().includes(busca) || String(op.codigo ?? '').toLowerCase().includes(busca);
     return matchModelo && matchBusca;
   });
 
@@ -413,7 +419,7 @@ function renderBanco() {
     return;
   }
 
-  lista.innerHTML = items.map((op, i) => {
+  lista.innerHTML = items.map(op => {
     const tempos = op.tempos || [];
     const melhorTempo = tempos.length ? Math.min(...tempos.map(t => t.tempo)) : null;
     const chipsHtml = tempos.map(t => {
@@ -428,7 +434,7 @@ function renderBanco() {
          ondragstart="dragDoBanco(event, ${op.id})"
          ondblclick="adicionarNaSeq(${op.id})">
       <span class="drag-icon">⠿</span>
-      <div class="op-banco-num">${op.codigo || (i+1)}</div>
+      <div class="op-banco-num">${String(op.codigo ?? '').trim() || '—'}</div>
       <div class="op-banco-info">
         <div class="op-banco-nome">${op.descricao}</div>
         <div class="op-banco-sub">
